@@ -213,7 +213,20 @@
 .cr-reasons .chip-btn { min-height: 44px; font-size: .9rem; padding: 0 var(--s3); }
 .cr-hint.warn-text { font-weight: 700; }
 @media print {
+  .cr-doc .table-wrap { overflow: visible; }
+  .cr-doc:not(.print-thermal) .tbl { table-layout: fixed; width: 100%; }
+  .cr-doc:not(.print-thermal) .tbl th, .cr-doc:not(.print-thermal) .tbl td { padding: 5px 6px; font-size: 9.5pt; overflow-wrap: anywhere; }
+  .cr-doc:not(.print-thermal) .tbl th:nth-child(1) { width: 25%; } .cr-doc:not(.print-thermal) .tbl th:nth-child(2) { width: 22%; }
+  .cr-doc:not(.print-thermal) .tbl th:nth-child(3) { width: 14%; } .cr-doc:not(.print-thermal) .tbl th:nth-child(4) { width: 13%; }
+  .cr-doc:not(.print-thermal) .tbl th:nth-child(5) { width: 14%; } .cr-doc:not(.print-thermal) .tbl th:nth-child(6) { width: 12%; }
   .cr-doc .tbl td, .cr-doc .tbl th { border-color: #000; }
+  .cr-doc .tbl td .nowrap { white-space: normal; }
+  .cr-doc .tbl th { white-space: normal; letter-spacing: 0; font-size: 8pt; }
+  .gp-doc.print-thermal.cr-doc .tbl th, .gp-doc.print-thermal.cr-doc .tbl td { font-size: 7.5pt; padding: 2px 2px; }
+  .gp-doc.print-thermal.cr-doc .tbl th:nth-child(1) { width: 28%; } .gp-doc.print-thermal.cr-doc .tbl th:nth-child(2) { width: 30%; }
+  .gp-doc.print-thermal.cr-doc .tbl th:nth-child(4) { width: 20%; } .gp-doc.print-thermal.cr-doc .tbl th:nth-child(6) { width: 22%; }
+  .gp-doc.print-thermal.cr-doc .kv { grid-template-columns: 5.4rem 1fr; }
+  .gp-doc.print-thermal.cr-doc .tbl td small { font-size: 7pt; }
 }
 
 .cr-top > .grow { min-width: 0; }

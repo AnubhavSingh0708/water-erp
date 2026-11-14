@@ -8,7 +8,7 @@ import { el, icon, cratesNode, crates, kv, run, explain, dryRunReview, actionFor
 import { docFrame, signatures } from '/js/pages/loading-gate.js';
 
 const whole = (v) => { const t = String(v ?? '').trim().replace(/,/g, ''); if (t === '') return 0; if (!/^\d+$/.test(t)) return null; const n = Number(t); return Number.isSafeInteger(n) ? n : null; };
-const REASONS = ['Customer refused', 'Damaged in delivery', 'Wrong product', 'Leaking / bad seal', 'Expired'];
+const REASONS = ['Customer refused', 'Damaged in delivery', 'Wrong product'];
 const statusBadge = (s) => ui.badge(s === 'ISSUED' ? 'OK' : s, s === 'ISSUED' ? 'Booked' : 'Voided');
 const godownParam = () => { const p = ERP.godown.param(); return p.location_id && p.location_id !== 'all' ? { location_id: p.location_id } : {}; };
 
@@ -54,7 +54,7 @@ export async function mountReturnsList(host, ctx) {
           { label: 'When', render: (d) => ui.fmtDateTime(d.created_at) },
           { label: '', cls: 'a', render: (d) => el('div.btn-row', {}, el('button.btn.secondary.sm', { type: 'button', on: { click: () => ctx.go(`cr=${d.id}`) } }, icon('print', 'sm'), 'Open / print')) },
         ], rows: r.items, onRow: (d) => ctx.go(`cr=${d.id}`), caption: 'Customer returns',
-        emptyState: { icon: 'transfer', title: filtered() ? 'No returns match your filters' : listState.status === 'VOID' ? 'No voided returns' : 'No customer returns yet', text: filtered() ? 'Clear the filters or widen the dates.' : 'When a customer brings crates back to the counter, book them here.', action: filtered() ? null : { label: 'New return', icon: 'plus', onClick: () => ctx.go('cr-new') } },
+        emptyState: { icon: 'transfer', title: filtered() ? 'No returns match your filters' : listState.status === 'VOID' ? 'No voided returns' : 'No customer returns yet', text: filtered() ? 'Clear the filters or widen the dates.' : 'When a customer brings crates back to the counter, book them here.', },
       }), r.total > 30 ? ui.pager({ total: r.total, limit: 30, offset, onPage: (o) => { offset = o; paint(true); } }) : null);
     } catch (e) {
       if (e.redirecting || dead || mine !== seq) return;
@@ -115,7 +115,7 @@ export async function mountReturnNew(host, { ctx }) {
 
   const data = el('textarea', { name: 'cr_draft', hidden: true });
   const cust = customerButton({ name: 'customer_id', label: 'Customer', customers, placeholder: 'Choose a customer...', clearable: true, optional: true, onChange: () => { sync(); persist(); } });
-  const party = ui.field({ label: 'Or type a name', name: 'party_name', type: 'text', optional: true, maxlength: 120, placeholder: 'Walk-in customer / who brought the crates?', help: 'Choose a customer above, or type who is returning the goods. You can give both.' });
+  const party = ui.field({ label: 'Or type a name', name: 'party_name', type: 'text', optional: true, maxlength: 120, placeholder: 'Who brought the crates?', help: 'Choose a customer above, or type who is returning the goods. You can give both.' });
   const note = ui.field({ label: 'Note', name: 'note', type: 'textarea', optional: true, maxlength: 500, rows: 2 });
   const linesBox = el('div.stack'); const addBox = el('div'); const limitedNote = el('div');
   const lines = [];   // {key, el, pf, bf, intact, damaged, reason, info, hint, echoI, echoD, list, limited}
@@ -285,9 +285,9 @@ export async function mountReturnDoc(host, { id, ctx }) {
       kv([['Customer / party', [d.customer_name, d.party_name && d.party_name !== d.customer_name ? d.party_name : ''].filter(Boolean).join(' - ')], ['Date', ui.fmtDateTime(d.created_at)], ['Received by', d.created_by_name], ['Godown', d.location_name], ['Note', d.note]]),
       ui.cardsTable({ columns: [
         { label: 'Product', cls: 'k', render: (l) => [el('b', { text: l.product_name }), el('small', { text: l.reason || '' })] },
-        { label: 'Batch', render: (l) => el('span.nowrap', { text: l.batch_no }) },
+        { label: 'Batch', cls: 'w', render: (l) => el('span.nowrap', { text: l.batch_no }) },
         { label: 'Expiry', render: (l) => ui.fmtDate(l.expiry_date) },
-        { label: 'Back in stock', cls: 'num w', render: (l) => (l.crates_intact ? cratesNode(l.crates_intact, cppOf(l)) : '0') },
+        { label: 'Good crates', cls: 'num', render: (l) => (l.crates_intact ? cratesNode(l.crates_intact, cppOf(l)) : '0') },
         { label: 'Pallets + loose', cls: 'num', render: (l) => (l.crates_intact ? `${ui.fmtNum(l.pallets_intact || 0, 0)} + ${ui.fmtNum(l.loose_intact ?? l.crates_intact, 0)}` : '-') },
         { label: 'Damaged', cls: 'num', render: (l) => ui.fmtNum(l.crates_damaged, 0) },
       ], rows: d.lines || [], caption: 'Returned goods' }),
