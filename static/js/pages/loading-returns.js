@@ -18,7 +18,7 @@ const listState = { status: 'ISSUED', q: '', customer: '', from: '', to: '' };
 export async function mountReturnsList(host, ctx) {
   let dead = false; let offset = 0; let seq = 0;
   const customers = await api.get('/api/ref/customers').catch(() => []);
-  const search = el('input.input', { type: 'search', placeholder: 'Search return no., customer or name', 'aria-label': 'Search customer returns', maxlength: 100, value: listState.q, on: { input: ui.debounce(() => { listState.q = search.value.trim(); offset = 0; paint(false); }, 350) } });
+  const search = el('input.input', { type: 'search', placeholder: 'Search returns', 'aria-label': 'Search customer returns', maxlength: 100, value: listState.q, on: { input: ui.debounce(() => { listState.q = search.value.trim(); offset = 0; paint(false); }, 350) } });
   const seg = ui.segmented({ label: 'Return status', value: listState.status, options: [{ value: 'ISSUED', label: 'Booked' }, { value: 'VOID', label: 'Voided' }, { value: 'ALL', label: 'All' }], onChange: (v) => { listState.status = v; offset = 0; paint(true); } });
   const cust = customerButton({ name: 'cr_customer', label: 'Customer', customers, value: listState.customer, placeholder: 'All customers', clearable: true, onChange: () => apply() });
   const from = ui.field({ label: 'From date', name: 'cr_from', type: 'date', value: listState.from }); const to = ui.field({ label: 'To date', name: 'cr_to', type: 'date', value: listState.to });
@@ -47,7 +47,7 @@ export async function mountReturnsList(host, ctx) {
       if (dead || mine !== seq) return;
       ui.mount(listEl, ui.cardsTable({
         columns: [
-          { label: 'Return', cls: 'k', render: (d) => [el('b', { text: d.cr_no }), el('small', { text: d.customer_name || d.party_name || '-' })] },
+          { label: 'Return', cls: 'k', render: (d) => [el('b.nowrap', { text: d.cr_no }), el('small', { text: d.customer_name || d.party_name || '-' })] },
           { label: 'Status', cls: 's', render: (d) => statusBadge(d.status) },
           { label: 'Good crates', cls: 'num', render: (d) => ui.fmtNum(d.total_intact, 0) },
           { label: 'Damaged', cls: 'num', render: (d) => ui.fmtNum(d.total_damaged, 0) },
