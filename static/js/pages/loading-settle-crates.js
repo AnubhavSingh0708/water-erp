@@ -44,7 +44,7 @@ export function createCrateAssign({ products, customers, delivered, onChange = (
     r.hint = el('div.small.cr-hint', { role: 'status' });
     r.rest = el('button.chip-btn', { type: 'button', on: { click: () => { const rem = remaining(pid) + (qtyOf(r) || 0); r.qty.set(String(Math.max(0, rem))); changed(); } } });
     r.rm = el('button.btn.ghost.sm.icon.danger-text', { type: 'button', 'aria-label': `Remove this ${nameOf(pid)} row`, on: { click: () => { rows.splice(rows.indexOf(r), 1); render(); changed(); } } }, icon('trash', 'sm'));
-    r.el = el('div.cr-row', { dataset: { key: r.key } }, el('div.row.nowrap.cr-top', {}, el('div.grow', {}, r.cust.el), r.rm), el('div.cr-qty', {}, r.qty.el, el('div.cr-side', {}, r.echo, r.rest)), r.hint);
+    r.el = el('div.cr-row', { dataset: { key: r.key } }, el('div.row.cr-top', { style: { flexWrap: 'nowrap' } }, el('div.grow', {}, r.cust.el), r.rm), el('div.cr-qty', {}, r.qty.el, el('div.cr-side', {}, r.echo, r.rest)), r.hint);
     rows.push(r); return r;
   }
   const remaining = (pid) => Math.max(0, delivered(pid) - assigned(pid));

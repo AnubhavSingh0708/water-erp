@@ -164,14 +164,14 @@
 .pick-count { min-height: 1.2em; }
 
 /* ---- settle: who received the crates ---- */
-.cr-card { display: grid; gap: var(--s3); }
-.cr-product { display: grid; gap: var(--s3); padding: var(--s3); border: 1px solid var(--line); border-radius: var(--r); background: var(--surface-2); }
+.cr-card { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--s3); }
+.cr-product { display: grid; grid-template-columns: minmax(0, 1fr); min-width: 0; gap: var(--s3); padding: var(--s3); border: 1px solid var(--line); border-radius: var(--r); background: var(--surface-2); }
 .cr-ptitle b { font-size: 1.05rem; }
 .cr-total { display: grid; gap: 2px; }
-.cr-row { display: grid; gap: var(--s2); padding: var(--s3); border: 1px solid var(--line); border-radius: var(--r); background: var(--surface); }
+.cr-row { display: grid; grid-template-columns: minmax(0, 1fr); min-width: 0; gap: var(--s2); padding: var(--s3); border: 1px solid var(--line); border-radius: var(--r); background: var(--surface); }
 .cr-row.bad { border-color: var(--bad-line); }
 .cr-top .btn { align-self: flex-end; }
-.cr-qty { display: grid; grid-template-columns: minmax(7rem, 10rem) 1fr; gap: var(--s3); align-items: end; }
+.cr-qty { display: grid; grid-template-columns: minmax(7rem, 10rem) minmax(0, 1fr); gap: var(--s3); align-items: end; }
 .cr-qty .input { text-align: center; font-weight: 700; }
 .cr-side { display: flex; flex-direction: column; align-items: flex-start; gap: var(--s2); min-width: 0; }
 .cr-side .chip-btn { min-height: 44px; font-size: .9rem; }
@@ -180,18 +180,18 @@
 .cr-actions .btn { flex: 1 1 11rem; }
 .chk.muted { color: var(--ink-3); font-weight: 600; }
 .cr-rev { display: grid; gap: var(--s1); }
-@media (max-width: 479.98px) { .cr-qty { grid-template-columns: 1fr; } .cr-side { flex-direction: row; flex-wrap: wrap; align-items: center; } }
+@media (max-width: 479.98px) { .cr-qty { grid-template-columns: minmax(0, 1fr); } .cr-side { flex-direction: row; flex-wrap: wrap; align-items: center; } }
 
 /* ---- trip detail: who received the crates ---- */
-.dlv-card { display: grid; gap: var(--s3); }
+.dlv-card { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--s3); }
 .dlv-prod { display: grid; gap: var(--s2); padding-top: var(--s3); border-top: 1px solid var(--line); }
 .dlv-un { display: flex; align-items: flex-start; gap: 6px; padding: 6px 10px; border-radius: var(--r-sm); background: var(--warn-bg); color: var(--warn); border: 1px solid var(--warn-line); font-size: var(--fs-sm); font-weight: 700; }
 
 /* ---- deliveries tab ---- */
 .ld-stats.two { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 .filter-box { background: var(--surface); border-radius: var(--r); }
-.dv-grid { grid-template-columns: 1fr; }
-@media (min-width: 640px) { .dv-grid { grid-template-columns: 2fr 1fr 1fr; } }
+.dv-grid { grid-template-columns: minmax(0, 1fr); }
+@media (min-width: 640px) { .dv-grid { grid-template-columns: minmax(0, 2fr) minmax(0, 1fr) minmax(0, 1fr); } }
 .dv-cust { display: flex; flex-direction: column; gap: var(--s3); padding: var(--s3) var(--s4); background: var(--surface); border: 1px solid var(--line); border-radius: var(--r); box-shadow: var(--shadow-sm); }
 .dv-name { font-size: 1.05rem; overflow-wrap: anywhere; }
 .dv-total { display: grid; justify-items: end; line-height: 1.1; flex: none; }
@@ -202,11 +202,11 @@
 .dv-trip { min-width: 0; }
 
 /* ---- returns tab ---- */
-.cr-dates { grid-template-columns: 1fr 1fr; }
-.cr-line { display: grid; gap: var(--s3); }
+.cr-dates { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.cr-line { display: grid; grid-template-columns: minmax(0, 1fr); min-width: 0; gap: var(--s3); }
 .cr-line-title { font-size: 1rem; }
-.cr-qty2 { display: grid; grid-template-columns: 1fr; gap: var(--s3); }
-@media (min-width: 480px) { .cr-qty2 { grid-template-columns: 1fr 1fr; } }
+.cr-qty2 { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--s3); }
+@media (min-width: 480px) { .cr-qty2 { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
 .cr-qty2 .input { text-align: center; font-weight: 700; }
 .cr-qty2 .input:disabled { font-weight: 500; }
 .cr-badges { display: flex; flex-wrap: wrap; gap: var(--s2); }
@@ -215,3 +215,5 @@
 @media print {
   .cr-doc .tbl td, .cr-doc .tbl th { border-color: #000; }
 }
+
+.cr-top > .grow { min-width: 0; }

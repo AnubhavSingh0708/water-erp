@@ -6,6 +6,8 @@ import { ERP } from '/js/shell.js';
 import { el, icon, cratesNode, crates, run, explain, dryRunReview, actionFor } from '/js/pages/loading-common.js';
 import { createCrateAssign } from '/js/pages/loading-settle-crates.js';
 
+// "Customer · Product (delivered to customer)" is one unbreakable run in the review sheet: keep the customer as the title, the rest as small text
+const customerEffect = (e) => { const [who, ...rest] = String(e.item || '').split(' \u00b7 '); return rest.length && e.zone === 'At customer' ? { ...e, item: who, zone: `At customer - ${rest.join(' \u00b7 ')}` } : e; };
 const int = (v) => { const n = ui.toNum(v); return Number.isFinite(n) && n >= 0 && Number.isInteger(n) ? n : null; };
 
 export async function mountSettle(host, { id, ctx }) {
@@ -148,7 +150,7 @@ export async function mountSettle(host, { id, ctx }) {
       tr ? el('p.small', { text: `${ui.fmtNum(tr, 0)} crates go back into ready stock.` }) : null, tx ? el('p.small', { text: `${ui.fmtNum(tx, 0)} damaged crates go to the scrap yard.` }) : null,
       cd.length ? crateAssign.review() : null);
     const r = await run(submitBtn, async () => {
-      const rev = await dryRunReview({ path: `/api/loading/trips/${encodeURIComponent(id)}/settle`, body, review: { title: 'Settle trip?', before, confirmText: 'Settle trip', intro: `${trip.trip_no} - ${trip.vehicle_reg}. This closes the trip.`, confirmTitle: 'Check the damaged count' } });
+      const rev = await dryRunReview({ path: `/api/loading/trips/${encodeURIComponent(id)}/settle`, body, review: { title: 'Settle trip?', before, mapEffects: customerEffect, confirmText: 'Settle trip', intro: `${trip.trip_no} - ${trip.vehicle_reg}. This closes the trip.`, confirmTitle: 'Check the damaged count' } });
       if (!rev.ok) return null;
       return act.postConfirm(`/api/loading/trips/${encodeURIComponent(id)}/settle`, rev.body);
     }, { form, refresh: () => ctx.go(`trip=${id}`) });

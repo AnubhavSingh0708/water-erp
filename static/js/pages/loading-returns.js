@@ -143,7 +143,7 @@ export async function mountReturnNew(host, { ctx }) {
     const chips = el('div.chips.cr-reasons', { role: 'group', 'aria-label': 'Common reasons' }, REASONS.map((t) => el('button.chip-btn', { type: 'button', on: { click: () => { L.reason.set(t); L.reason.setError(''); change(); } } }, t)));
     L.rm = el('button.btn.ghost.sm.icon.danger-text', { type: 'button', 'aria-label': 'Remove this product', on: { click: () => removeLine(L) } }, icon('trash', 'sm'));
     L.title = el('b.cr-line-title');
-    L.el = el('div.cr-line.card', { dataset: { key: L.key } }, el('div.row.between.nowrap', {}, L.title, L.rm), L.pf.el, L.bf.el, L.info,
+    L.el = el('div.cr-line.card', { dataset: { key: L.key } }, el('div.row.between', { style: { flexWrap: 'nowrap' } }, L.title, L.rm), L.pf.el, L.bf.el, L.info,
       el('div.cr-qty2', {}, el('div', {}, L.intact.el, L.echoI), el('div', {}, L.damaged.el, L.echoD)), L.hint, L.reason.el, chips);
     [L.intact.input, L.damaged.input].forEach((i) => { i.addEventListener('input', change); i.addEventListener('focus', () => i.select()); });
     L.reason.input.addEventListener('input', change);
