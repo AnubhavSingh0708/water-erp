@@ -1,5 +1,5 @@
 // loading.html - floor screen: trips -> load -> gate pass -> settle, dispatch notes (walk-in sales), gate-pass print.
-// Router = location.hash:  (none)/#trips  #dispatch  #trip=<id>  #settle=<id>  #gp=<id>  #dn=<id>  #dn-new
+// Router = location.hash:  (none)/#trips  #dispatch  #deliveries  #returns  #trip=<id>  #settle=<id>  #gp=<id>  #dn=<id>  #dn-new  #cr=<id>  #cr-new
 // This file: shell, router, trips list, new-trip dialog. Views live in loading-trips / -settle / -gate / -dispatch / -scan.
 import { boot, ERP } from '/js/shell.js';
 import { api } from '/js/api.js';
@@ -9,6 +9,8 @@ import { mountTrip } from '/js/pages/loading-trips.js';
 import { mountSettle } from '/js/pages/loading-settle.js';
 import { mountGatePass } from '/js/pages/loading-gate.js';
 import { mountDispatchList, mountDispatchNew, mountDispatchDoc } from '/js/pages/loading-dispatch.js';
+import { mountDeliveries } from '/js/pages/loading-deliveries.js';
+import { mountReturnsList, mountReturnNew, mountReturnDoc } from '/js/pages/loading-returns.js';
 
 const { el, icon } = ui;
 await boot({ page: 'loading', title: 'Loading & dispatch', godownAll: false, live: false });
@@ -26,25 +28,29 @@ const ctx = {
 if (params.get('trip')) history.replaceState(null, '', `${location.pathname}#trip=${encodeURIComponent(params.get('trip'))}`);
 if (params.get('qr')) { ctx.pendingQr = params.get('qr').trim(); history.replaceState(null, '', `${location.pathname}${location.hash}`); }
 
-const tabs = ui.tabs({ label: 'Loading sections', tabs: [{ id: 'trips', label: 'Trips', icon: 'truck' }, { id: 'dispatch', label: 'Direct sales', icon: 'clipboard' }], active: 'trips', onChange: (id) => ctx.go(id) });
+const tabs = ui.tabs({ label: 'Loading sections', tabs: [{ id: 'trips', label: 'Trips', icon: 'truck' }, { id: 'dispatch', label: 'Direct sales', icon: 'clipboard' }, { id: 'deliveries', label: 'Deliveries', icon: 'users' }, { id: 'returns', label: 'Returns', icon: 'transfer' }], active: 'trips', onChange: (id) => ctx.go(id) });
 const tabBar = el('div.sticky-tabs', {}, tabs.el);
 const view = el('div.ld-view');
 ui.mount(main, tabBar, view);
 
+const LISTS = ['trips', 'dispatch', 'deliveries', 'returns'];
 let current = null; let seq = 0;
 function parse() {
   const h = decodeURIComponent((location.hash || '').slice(1));
   const [k, v] = h.split('=');
-  if (['trip', 'settle', 'gp', 'dn'].includes(k) && v) return { name: k, id: v };
+  if (['trip', 'settle', 'gp', 'dn', 'cr'].includes(k) && v) return { name: k, id: v };
   if (h === 'dn-new') return { name: 'dn-new' };
   if (h === 'dispatch') return { name: 'dispatch' };
+  if (h === 'deliveries') return { name: 'deliveries' };
+  if (h === 'returns') return { name: 'returns' };
+  if (h === 'cr-new') return { name: 'cr-new' };
   return { name: 'trips' };
 }
 async function route() {
   const r = parse(); const mine = ++seq;
   if (current && current.destroy) { try { current.destroy(); } catch { /* ignore */ } }
   current = null;
-  const list = r.name === 'trips' || r.name === 'dispatch';
+  const list = LISTS.includes(r.name);
   tabBar.hidden = !list; if (list) tabs.select(r.name);
   ui.mount(view, ui.skeletonCards(3));
   const host = el('div.stack.loose');
@@ -52,6 +58,7 @@ async function route() {
     trips: () => mountTrips(host, ctx), dispatch: () => mountDispatchList(host, ctx),
     trip: () => mountTrip(host, { ...r, ctx }), settle: () => mountSettle(host, { ...r, ctx }), gp: () => mountGatePass(host, { ...r, ctx, kind: 'trip' }),
     dn: () => mountDispatchDoc(host, { ...r, ctx }), 'dn-new': () => mountDispatchNew(host, { ctx }),
+    deliveries: () => mountDeliveries(host, ctx), returns: () => mountReturnsList(host, ctx), 'cr-new': () => mountReturnNew(host, { ctx }), cr: () => mountReturnDoc(host, { ...r, ctx }),
   };
   try {
     const inst = await mounts[r.name]();
@@ -61,7 +68,7 @@ async function route() {
   } catch (e) { if (mine === seq && !(e && e.redirecting)) ui.mount(view, ui.errorState(e, route)); }
 }
 window.addEventListener('hashchange', route);
-ERP.godown.onChange(() => { if (['trips', 'dispatch'].includes(parse().name)) route(); });
+ERP.godown.onChange(() => { if (LISTS.includes(parse().name) || parse().name === 'cr-new') route(); });
 
 /* ---------------------------------------------------------------------------------------------- trips list */
 const FILTERS = [{ value: 'OPEN', label: 'Open' }, { value: 'SETTLED', label: 'Settled' }, { value: 'CANCELLED', label: 'Cancelled' }];

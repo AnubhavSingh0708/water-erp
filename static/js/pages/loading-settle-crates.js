@@ -29,7 +29,7 @@ export function createCrateAssign({ products, customers, delivered, onChange = (
   const dupOf = (r) => !!r.cust.get() && rows.some((o) => o !== r && o.pid === r.pid && o.cust.get() === r.cust.get());
 
   function persist() {
-    data.value = JSON.stringify(rows.map((r) => ({ p: r.pid, c: r.cust.get(), n: r.qty.input.value })));
+    data.value = !rows.length ? '' : JSON.stringify(rows.map((r) => ({ p: r.pid, c: r.cust.get(), n: r.qty.input.value })));
     data.dispatchEvent(new Event('input', { bubbles: true }));
   }
   function addRow(pid, pre = {}) {

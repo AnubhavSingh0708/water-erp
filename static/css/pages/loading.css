@@ -181,3 +181,37 @@
 .chk.muted { color: var(--ink-3); font-weight: 600; }
 .cr-rev { display: grid; gap: var(--s1); }
 @media (max-width: 479.98px) { .cr-qty { grid-template-columns: 1fr; } .cr-side { flex-direction: row; flex-wrap: wrap; align-items: center; } }
+
+/* ---- trip detail: who received the crates ---- */
+.dlv-card { display: grid; gap: var(--s3); }
+.dlv-prod { display: grid; gap: var(--s2); padding-top: var(--s3); border-top: 1px solid var(--line); }
+.dlv-un { display: flex; align-items: flex-start; gap: 6px; padding: 6px 10px; border-radius: var(--r-sm); background: var(--warn-bg); color: var(--warn); border: 1px solid var(--warn-line); font-size: var(--fs-sm); font-weight: 700; }
+
+/* ---- deliveries tab ---- */
+.ld-stats.two { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.filter-box { background: var(--surface); border-radius: var(--r); }
+.dv-grid { grid-template-columns: 1fr; }
+@media (min-width: 640px) { .dv-grid { grid-template-columns: 2fr 1fr 1fr; } }
+.dv-cust { display: flex; flex-direction: column; gap: var(--s3); padding: var(--s3) var(--s4); background: var(--surface); border: 1px solid var(--line); border-radius: var(--r); box-shadow: var(--shadow-sm); }
+.dv-name { font-size: 1.05rem; overflow-wrap: anywhere; }
+.dv-total { display: grid; justify-items: end; line-height: 1.1; flex: none; }
+.dv-total b { font-size: 1.5rem; font-weight: 800; color: var(--brand-700); }
+.dv-total span { font-size: .75rem; font-weight: 700; color: var(--ink-3); }
+.dv-prods > li { min-height: 0; padding: var(--s2) 0; }
+.dv-sub { display: block; }
+.dv-trip { min-width: 0; }
+
+/* ---- returns tab ---- */
+.cr-dates { grid-template-columns: 1fr 1fr; }
+.cr-line { display: grid; gap: var(--s3); }
+.cr-line-title { font-size: 1rem; }
+.cr-qty2 { display: grid; grid-template-columns: 1fr; gap: var(--s3); }
+@media (min-width: 480px) { .cr-qty2 { grid-template-columns: 1fr 1fr; } }
+.cr-qty2 .input { text-align: center; font-weight: 700; }
+.cr-qty2 .input:disabled { font-weight: 500; }
+.cr-badges { display: flex; flex-wrap: wrap; gap: var(--s2); }
+.cr-reasons .chip-btn { min-height: 44px; font-size: .9rem; padding: 0 var(--s3); }
+.cr-hint.warn-text { font-weight: 700; }
+@media print {
+  .cr-doc .tbl td, .cr-doc .tbl th { border-color: #000; }
+}
