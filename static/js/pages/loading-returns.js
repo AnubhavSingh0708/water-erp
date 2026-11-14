@@ -84,6 +84,8 @@ async function recentTripBatches() {
 async function batchesFor(productId) {
   if (batchCache.has(productId)) return batchCache.get(productId);
   let res;
+  const me = ERP.me || {};
+  if (batchSource === null && !me.is_admin && Array.isArray(me.allowed_pages) && !me.allowed_pages.includes('production')) batchSource = 'limited';   // no Production page: skip the request that would only 403
   if (batchSource !== 'limited') {
     try {
       const r = await api.get('/api/production/batches', { product_id: productId, limit: 100 });
