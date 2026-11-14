@@ -27,6 +27,7 @@ pub fn router() -> Router<AppState> {
         .route("/trips/{id}/settle", post(settle::settle))
         .route("/trips/{id}/void", post(gate::void))
         .route("/customer-returns", get(customer_returns::list).post(customer_returns::create))
+        .route("/customer-returns/batches", get(customer_returns::batches))
         .route("/customer-returns/{id}", get(customer_returns::detail))
         .route("/customer-returns/{id}/void", post(customer_returns::void))
         .route("/deliveries", get(deliveries::list))

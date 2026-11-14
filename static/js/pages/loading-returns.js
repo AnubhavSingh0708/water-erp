@@ -85,8 +85,20 @@ async function batchesFor(productId) {
   if (batchCache.has(productId)) return batchCache.get(productId);
   let res;
   const me = ERP.me || {};
-  if (batchSource === null && !me.is_admin && Array.isArray(me.allowed_pages) && !me.allowed_pages.includes('production')) batchSource = 'limited';   // no Production page: skip the request that would only 403
-  if (batchSource !== 'limited') {
+  // preferred: the Loading page's own picker (every QC status, sold-out batches included, godown-scoped, no Production page needed)
+  if (batchSource !== 'legacy') {
+    try {
+      const r = await api.get('/api/loading/customer-returns/batches', { ...godownParam(), product_id: productId, limit: 200 });
+      batchSource = 'picker';
+      res = { limited: false, list: r.items.map((b) => ({ id: b.id, batch_no: b.batch_no, qc_status: b.qc_status, expiry_date: b.expiry_date, produced_on: b.mfg_date, produced: b.crates, stock: b.fg_ready, expired: b.expired, restockable: b.restockable })) };
+    } catch (e) {
+      if (e.redirecting) throw e;
+      if (![403, 404, 405].includes(e.status) && !['FORBIDDEN', 'NOT_FOUND'].includes(e.code)) throw e;
+      batchSource = 'legacy';   // older server without the picker: fall back to the Production list / availability + recent trips
+    }
+  }
+  if (!res && batchSource === null && !me.is_admin && Array.isArray(me.allowed_pages) && !me.allowed_pages.includes('production')) batchSource = 'limited';   // no Production page: skip the request that would only 403
+  if (!res && batchSource !== 'limited') {
     try {
       const r = await api.get('/api/production/batches', { product_id: productId, limit: 100 });
       batchSource = 'full';
@@ -102,8 +114,8 @@ async function batchesFor(productId) {
   }
   batchCache.set(productId, res); return res;
 }
-const expired = (b) => !!b.expiry_date && b.expiry_date < ui.todayPlant();
-const restockable = (b) => !!b && b.qc_status === 'APPROVED' && !expired(b);
+const expired = (b) => (typeof b.expired === 'boolean' ? b.expired : !!b.expiry_date && b.expiry_date < ui.todayPlant());
+const restockable = (b) => !!b && (typeof b.restockable === 'boolean' ? b.restockable : b.qc_status === 'APPROVED' && !expired(b));
 const whyNot = (b) => (b.qc_status !== 'APPROVED' ? `is ${b.qc_status === 'QUARANTINE' ? 'still waiting for Lab QC' : b.qc_status === 'REJECTED' ? 'REJECTED by Lab QC' : 'not approved by Lab QC'}` : 'is past its expiry date');
 
 /* ---------------------------------------------------------------------------------------------- new return */

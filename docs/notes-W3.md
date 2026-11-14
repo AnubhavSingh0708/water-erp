@@ -18,3 +18,6 @@ Tests: `tests/loading_deliveries.rs` (4), `tests/customer_returns.rs` (13); rout
 * Settlement screen: optional per-customer rows for bottled products; show `unassigned_crates`; review sheet from `?dry_run=1` (`TRIP_DELIVERY` effects).
 * Deliveries list + summary screen (`/api/loading/deliveries`, `/deliveries/summary`); customer-returns create (with dry-run review and confirm), list, printable detail (`printHeader` keys match `ui.printHeader`), void.
 * Add the ledger `txn_type`s `CUSTOMER_RETURN`, `CUSTOMER_RETURN_DAMAGED`, `CUSTOMER_RETURN_VOID` to the ledger filter list in `static/js/pages/warehouse-lib.js`; handle error code `NOT_RESTOCKABLE`.
+
+## Follow-up: batch picker for loading-only users
+`GET /api/loading/customer-returns/batches` (contract 0.2-I.2) lists non-returnable batches of every QC status incl. sold-out ones (`restockable`, `expired`, `fg_ready` at the resolved godown). Godown scope: batches produced in, or holding stock rows in, the caller allowed godowns (explicit `location_id` narrows). `static/js/pages/loading-returns.js::batchesFor` uses it first and falls back to the old sources on 403/404/405. Checked with Playwright as the loading-only demo user `gate` (390 px): no 403, sold-out APPROVED and REJECTED batches listed.

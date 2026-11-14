@@ -275,6 +275,47 @@ pub async fn list(State(st): State<AppState>, user: AuthUser, Q(q): Q<ListQ>) ->
     Ok(Json(json!({ "items": rows, "total": total })))
 }
 
+#[derive(Deserialize, Default)]
+pub struct BatchQ { product_id: Option<Uuid>, q: Option<String>, location_id: Option<Uuid>, limit: Option<i64>, offset: Option<i64> }
+
+#[derive(FromRow, Serialize)]
+struct BatchPick {
+    id: Uuid, batch_no: String, product_id: Uuid, product_name: String, crates: i32, qc_status: String, mfg_date: NaiveDate, expiry_date: NaiveDate,
+    expired: bool, fg_ready: i64, restockable: bool,
+}
+
+/// `GET /customer-returns/batches?product_id=&q=&location_id=&limit=&offset=` -> `{items,total}`: the batch picker of the return form for users
+/// who only have the Loading page (no access to `/api/production/batches`). Non-returnable products, every QC status (non-restockable ones are
+/// flagged so the UI can explain), sold-out batches included, newest first. A restricted user only sees batches produced in, or holding stock
+/// rows in, their godowns; `fg_ready` is the FG_READY balance at the resolved godown (`location_id`, else the caller's default).
+pub async fn batches(State(st): State<AppState>, user: AuthUser, Q(q): Q<BatchQ>) -> AppResult<Json<Value>> {
+    let pat = match q.q.as_deref().map(str::trim).filter(|s| !s.is_empty()) {
+        Some(s) => { validate::text("q", s, 100)?; Some(validate::like_pattern(s)) }
+        None => None,
+    };
+    let mut conn = st.db.acquire().await?;
+    let loc = util::resolve_location(&mut conn, &user, q.location_id).await?;
+    let loc_name = location_name(&mut conn, loc).await?;
+    let scope: Option<Vec<Uuid>> = if q.location_id.is_some() { Some(vec![loc]) } else { location_scope(&user) };
+    let today = util::plant_today(&mut conn).await?;
+    let page = validate::PageQuery { limit: q.limit, offset: q.offset };
+    let filter = "FROM production_batches b JOIN products p ON p.id = b.product_id
+        WHERE p.kind <> 'RETURNABLE' AND ($1::uuid IS NULL OR b.product_id = $1) AND ($2::text IS NULL OR b.batch_no ILIKE $2)
+          AND ($3::uuid[] IS NULL OR b.location_id = ANY($3)
+               OR EXISTS (SELECT 1 FROM stock_balances sx WHERE sx.item_type = 'PRODUCT' AND sx.lot_id = b.id AND sx.location_id = ANY($3)))";
+    let rows = sqlx::query_as::<_, BatchPick>(&format!(
+        "SELECT b.id, b.batch_no, b.product_id, p.name AS product_name, b.crates, b.qc_status, b.mfg_date, b.expiry_date,
+                (b.expiry_date < $4) AS expired,
+                COALESCE((SELECT SUM(sb.qty) FROM stock_balances sb WHERE sb.item_type = 'PRODUCT' AND sb.item_id = b.product_id AND sb.lot_id = b.id
+                          AND sb.zone = 'FG_READY' AND sb.location_id = $5), 0)::bigint AS fg_ready,
+                (b.qc_status = 'APPROVED' AND b.expiry_date >= $4) AS restockable
+         {filter} ORDER BY b.created_at DESC, b.id ASC LIMIT $6 OFFSET $7"))
+        .bind(q.product_id).bind(&pat).bind(&scope).bind(today).bind(loc).bind(page.limit()).bind(page.offset()).fetch_all(&mut *conn).await?;
+    let total: i64 = sqlx::query_scalar(&format!("SELECT COUNT(*) {filter}")).bind(q.product_id).bind(&pat).bind(&scope).fetch_one(&mut *conn).await?;
+    let items: Vec<Value> = rows.into_iter().map(|r| { let mut v = serde_json::to_value(&r).unwrap_or(Value::Null); v["location_id"] = json!(loc); v["location_name"] = json!(loc_name); v }).collect();
+    Ok(Json(json!({ "items": items, "total": total })))
+}
+
 /// `GET /customer-returns/{id}` - the printable document.
 pub async fn detail(State(st): State<AppState>, user: AuthUser, ids: Ids) -> AppResult<Json<Value>> {
     let mut conn = st.db.acquire().await?;

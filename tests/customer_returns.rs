@@ -525,3 +525,65 @@ async fn returns_are_per_godown_and_godown_scoped(pool: PgPool) {
     assert_eq!((c.qty_at(g1, p, "FG_READY", b).await, c.qty_at(MAIN_LOCATION, p, "FG_READY", b).await), (dec!(0), dec!(40)));
     c.assert_ledger_consistent().await;
 }
+
+#[sqlx::test(migrations = "./migrations")]
+async fn batch_picker_lists_every_status_incl_sold_out_and_is_godown_scoped(pool: PgPool) {
+    let c = setup(pool).await;
+    let p = c.product("BOTTLED", 12, Some(10)).await;
+    let jar = c.product("RETURNABLE", 1, None).await;
+    let sold_out = batch_with(&c, p, 100, 0).await;
+    let on_hand = batch_with(&c, p, 50, 20).await;
+    let quarantine = c.batch(p, 10, "QUARANTINE", 60).await;
+    let rejected = c.batch(p, 10, "REJECTED", 60).await;
+    let expired = batch_with(&c, p, 30, 10).await;
+    sqlx::query("UPDATE production_batches SET expiry_date = current_date - 5 WHERE id=$1").bind(expired).execute(&c.pool).await.unwrap();
+    let jar_b = batch_with(&c, jar, 10, 10).await;
+    let (s, v) = c.get(&format!("{URI}/batches?product_id={p}")).await;
+    assert_eq!(s, StatusCode::OK, "{v}");
+    assert_eq!(v["total"], 5, "{v}");
+    let items = v["items"].as_array().unwrap();
+    let find = |id: Uuid| items.iter().find(|i| i["id"] == json!(id)).unwrap_or_else(|| panic!("batch {id} missing: {v}"));
+    for k in ["id", "batch_no", "product_id", "product_name", "crates", "qc_status", "mfg_date", "expiry_date", "expired", "fg_ready", "restockable", "location_id", "location_name"] { assert!(items[0].get(k).is_some(), "missing {k}"); }
+    let facts = |id: Uuid| { let i = find(id); (i["fg_ready"].as_i64().unwrap(), i["restockable"].as_bool().unwrap(), i["expired"].as_bool().unwrap(), i["qc_status"].as_str().unwrap().to_string()) };
+    assert_eq!(facts(sold_out), (0, true, false, "APPROVED".into()), "sold-out batches are listed");
+    assert_eq!(facts(on_hand), (20, true, false, "APPROVED".into()));
+    assert_eq!(facts(quarantine), (0, false, false, "QUARANTINE".into()));
+    assert_eq!(facts(rejected), (0, false, false, "REJECTED".into()));
+    assert_eq!(facts(expired), (10, false, true, "APPROVED".into()));
+    assert!(!items.iter().any(|i| i["id"] == json!(jar_b)), "returnable containers are never offered");
+    // the picker agrees with what the create endpoint accepts
+    let alpha = c.customer("Alpha").await;
+    assert_eq!(c.post(URI, body(alpha, vec![line(p, expired, 1, 0)])).await.1["error"]["code"], "NOT_RESTOCKABLE");
+    // filters: q is a bound ILIKE on the batch number, wildcards are escaped, paging
+    let (_, all) = c.get(&format!("{URI}/batches")).await;
+    assert_eq!(all["total"], 5);
+    let no: String = sqlx::query_scalar("SELECT batch_no FROM production_batches WHERE id=$1").bind(on_hand).fetch_one(&c.pool).await.unwrap();
+    let (_, l) = c.get(&format!("{URI}/batches?q={}", &no[1..])).await;
+    assert!(l["items"].as_array().unwrap().iter().any(|i| i["id"] == json!(on_hand)), "{l}");
+    assert_eq!(c.get(&format!("{URI}/batches?q=%25")).await.1["total"], 0, "wildcards are escaped");
+    let (_, l) = c.get(&format!("{URI}/batches?limit=2&offset=4")).await;
+    assert_eq!((l["total"].as_i64(), l["items"].as_array().unwrap().len()), (Some(5), 1));
+    assert_eq!(c.get(&format!("{URI}/batches?product_id=nope")).await.0, StatusCode::BAD_REQUEST);
+    assert_eq!(common::call(&c.app, "GET", &format!("{URI}/batches"), Some(&c.nobody), None).await.0, StatusCode::FORBIDDEN);
+
+    // godown scope: a batch produced at G2 (stock only there) is invisible to a G1-only user; a MAIN batch that has stock rows at G1 is visible
+    let (g1, g2) = (c.godown("G1").await, c.godown("G2").await);
+    let g2_batch: Uuid = sqlx::query_scalar("INSERT INTO production_batches (batch_no,product_id,crates,qc_status,expiry_date,location_id) VALUES ('G2-ONLY',$1,10,'APPROVED',current_date+60,$2) RETURNING id")
+        .bind(p).bind(g2).fetch_one(&c.pool).await.unwrap();
+    c.stock_at(g2, p, g2_batch, 10).await;
+    c.stock_at(g1, p, on_hand, 3).await;
+    let u = common::make_user(&c.pool, "g1_picker", false, &["loading"], &[]).await;
+    sqlx::query("UPDATE users SET allowed_location_ids = $2 WHERE id = $1").bind(u).bind(json!([g1.to_string()])).execute(&c.pool).await.unwrap();
+    let k = common::session_for(&c.pool, u).await;
+    let (s, l) = common::call(&c.app, "GET", &format!("{URI}/batches"), Some(&k), None).await;
+    assert_eq!(s, StatusCode::OK, "{l}");
+    let ids: Vec<&str> = l["items"].as_array().unwrap().iter().map(|i| i["id"].as_str().unwrap()).collect();
+    assert_eq!(ids, vec![on_hand.to_string()], "only batches produced in / stocked at G1: {l}");
+    assert_eq!((l["items"][0]["fg_ready"].as_i64(), l["items"][0]["location_id"].clone()), (Some(3), json!(g1)), "fg_ready is G1's balance");
+    assert!(!l.to_string().contains("G2-ONLY"));
+    assert_eq!(common::call(&c.app, "GET", &format!("{URI}/batches?location_id={g2}"), Some(&k), None).await.0, StatusCode::FORBIDDEN);
+    assert_eq!(common::call(&c.app, "GET", &format!("{URI}/batches?location_id={MAIN_LOCATION}"), Some(&k), None).await.0, StatusCode::FORBIDDEN);
+    // unrestricted user: an explicit godown narrows the list and fg_ready follows it
+    let (_, l) = c.get(&format!("{URI}/batches?location_id={g2}")).await;
+    assert_eq!((l["total"].as_i64(), l["items"][0]["fg_ready"].as_i64()), (Some(1), Some(10)), "{l}");
+}
