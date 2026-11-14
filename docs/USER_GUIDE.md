@@ -217,7 +217,7 @@ Screen: **Godown transfers** (under Warehouse).
 
 ## 8. Loading, gate pass & returns (loaders, gatekeepers, drivers)
 
-Screen: **Loading**. Main steps: **Trips → New trip → Load → Gate pass → Settle**. Also **Direct sales** (walk-in dispatch).
+Screen: **Loading**. Main steps: **Trips → New trip → Load → Gate pass → Settle**. Also **Direct sales** (walk-in dispatch), **Deliveries** (who received which crates) and **Returns** (customers bringing goods back to the counter). The four tabs are at the top of the screen.
 
 ### 8.1 Start a trip
 **New trip**: choose the **vehicle**, route and driver. The trip loads from the godown selected in the top bar and **cannot change godown later**. A vehicle can have only one open loading trip at a time.
@@ -243,7 +243,34 @@ If you tap twice, the second tap does nothing – the gate pass is issued only o
 Open the dispatched trip → **Settle**. For every item enter **delivered**, **returned** (unsold, still good) and **damaged**. The three numbers must add up to what was loaded; the screen shows the check live.
 - **Returned** crates go back into stock; **damaged** crates go to the scrap yard. A high damage share asks for confirmation.
 - For **returnable jars**, add a line per customer: jars delivered, empties collected, damaged and lost. The customer lines must add up to the jars delivered.
-- Review → Confirm. A trip can be settled **once**.
+- **Who received the crates? (optional).** For bottled products (not returnable jars) you can say which customers received how many crates. Under each product tap **Add a customer**, search by name, code or phone, and enter the crates. The screen shows, for example, *12 of 40 crates assigned - 28 unassigned*, and the pallets + loose crates for each number you type.
+  - **Assign all remaining to...** gives everything not yet assigned to one customer in one tap. If that customer already has a row, the crates are added to it.
+  - A customer can appear **once per product** - the list greys out customers who already have a row. Add the crates together instead.
+  - You may leave crates **unassigned**; that never blocks settling. You cannot assign **more** than was delivered - the line turns red until you lower a number.
+  - Returnable jars keep their own customer lines (above) - nothing changes there.
+- Review → Confirm. The review shows the crates by customer and warns about unassigned crates. A trip can be settled **once**.
+- After settling, the trip page shows **Who received the crates** for each product, and how many crates were left unassigned.
+
+### 8.4a Deliveries (who got what)
+**Deliveries** tab. Choose **By customer** (one card per customer with the total crates and a line per product) or **All deliveries** (one line per customer, product and trip, newest first; tap the trip number to open the trip). **Filters** (customer, product, from / to date; quick buttons for today, 7 and 30 days) apply to both views. Only trips settled at the godown selected in the top bar are counted. There is no spreadsheet download for this screen.
+
+### 8.4b Customer returns at the counter
+**Returns** tab → **New return**. Use it when a customer brings finished goods back (not part of a trip).
+1. **Who**: choose the customer, or type a name (for a walk-in). You can give both.
+2. **What came back**: one card per product and batch. Choose the **product**, then the **batch** - the batch number is printed on the crate or label. The list shows each batch's QC status, expiry and how many crates were made.
+3. Enter **good crates** (can be sold again) and **damaged crates**, and a short **reason** (tap a suggestion or type). The screen repeats your number as crates and pallets so a typing slip stands out. **Add another product** for more cards.
+4. **Review and book return** shows exactly what happens: good crates go back to **ready stock** in the same batch, damaged crates go to the **scrap yard**. Confirm.
+5. Print the **return note** (A4 or 80 mm slip) and hand it to the customer.
+
+Rules the screen explains for you:
+- Good crates can go back on the shelf **only if the batch is approved by Lab QC and not past its expiry date**. For any other batch the *Good crates* box is locked - book those crates as **damaged**. Nothing is lost from the record that way.
+- A batch cannot get back more crates than it ever produced (*Over produced*). Check the batch number and the quantity.
+- A **large** return (100 crates or more of one batch, or a big share of what is on the shelf) asks *This is a large return - please check*. Tap **Yes, continue** only if the numbers are right.
+- If you only have the Loading screen, the batch list shows batches that are in stock here or went out on recent trips. If the batch you need is missing, ask a manager to book the return.
+
+**Void a return** (wrong entry): open the return → **Void return** → type a reason → review → confirm. It works only within the void time window (the administrator can always do it) and only while the returned crates are still on the shelf, unsold and not reserved by a loading trip. If they were sold, loaded or moved, the screen says so - ask a manager to correct the stock with a write-off or adjustment instead.
+
+If the connection drops while you book a return, the button says **Not sent - Retry**. Your entries are kept; tap it again when the connection is back. Booking twice never creates two returns.
 
 ### 8.5 Direct sales (dispatch notes)
 For a walk-in buyer who collects goods without a truck trip: **Direct sales → New**, choose the customer (or type a party name), add products and crates (oldest stock is picked automatically), review and confirm. Print the dispatch note. Quantities only – the system does not handle prices, tax or payments.
@@ -305,6 +332,7 @@ Screen: **Profile** (tap your name).
 | **Reserved stock** | Some of those crates are held by an open loading trip. The trip numbers are listed. | Open that trip and remove the crates, then retry. |
 | **QC locked** | The batch is not approved. | Wait for Lab QC. |
 | **Capacity exceeded** | The vehicle would be overloaded. | Reduce the load or use a bigger vehicle. |
+| **Those crates cannot go back into ready stock** | A counter return of good crates from a batch that is not QC-approved or has expired. | Book those crates as damaged. |
 | **Vehicle documents expired** | Insurance/fitness/PUC/permit has expired. | Renew it in Maintenance. |
 | **This looks unusual – confirm?** | The entry is much larger/smaller than normal, or risky. The reasons are listed. | Re-check the numbers. Tap *Yes, continue* only if they are right. |
 | **Duplicate** | This was already entered (for example the same challan). | Open the existing record. |

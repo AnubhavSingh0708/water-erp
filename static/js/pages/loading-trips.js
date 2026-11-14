@@ -15,9 +15,9 @@ export async function mountTrip(host, { id, ctx }) {
 
   const back = el('button.btn.ghost.sm.back', { type: 'button', on: { click: () => ctx.go('trips') } }, icon('chevron-left', 'sm'), 'All trips');
   const noteBox = el('div.stack.tight.ld-notes', { 'aria-live': 'polite' });
-  const headBox = el('div'); const itemsBox = el('div'); const availBox = el('div'); const barBox = el('div');
+  const headBox = el('div'); const itemsBox = el('div'); const dlvBox = el('div'); const availBox = el('div'); const barBox = el('div');
   const quick = createQuickAdd({ tripId: id, getTrip: () => trip, getAvail: () => avail, onAdded: async (res) => { if (res && res.trip) trip = res.trip; await loadAvail(false).catch(() => {}); if (res) { renderAll(); } else await refresh(false); } });
-  host.append(back, noteBox, headBox, itemsBox, quick.el, availBox, barBox);
+  host.append(back, noteBox, headBox, itemsBox, dlvBox, quick.el, availBox, barBox);
 
   /* ------------------------------------------------------------ data */
   async function loadTrip() {
@@ -46,7 +46,7 @@ export async function mountTrip(host, { id, ctx }) {
 
   /* ------------------------------------------------------------ render */
   function renderAll() {
-    renderHead(); renderItems(); quick.update(); renderAvail(); renderBar();
+    renderHead(); renderItems(); renderDeliveries(); quick.update(); renderAvail(); renderBar();
     if (trip.status !== lastStatus) { lastStatus = trip.status; if (trip.status === 'LOADING' && ctx.pendingQr && ctx.qrOn() && !sheet) { const c = ctx.pendingQr; ctx.pendingQr = null; openScan(c); } }
   }
   function docStrip() {
@@ -89,6 +89,26 @@ export async function mountTrip(host, { id, ctx }) {
       items.length ? el('div.item-total', {}, el('span', { text: 'Total' }), el('b', { text: `${ui.fmtNum(total, 0)} crates` })) : null,
       trip.status === 'DISPATCHED' || trip.status === 'SETTLED' ? el('div.btn-row.ld-doc-actions', {},
         el('button.btn.secondary', { type: 'button', on: { click: () => ctx.go(`gp=${trip.id}`) } }, icon('print'), 'Gate pass / print')) : null));
+  }
+
+  /* who received the crates (settled trips; API 0.2-I.1) */
+  function renderDeliveries() {
+    const un = trip.unassigned_crates; const cd = trip.customer_deliveries || [];
+    if (trip.status !== 'SETTLED' || !Array.isArray(un) || !un.length) { ui.clear(dlvBox); return; }
+    const cppOf = (pid) => ((trip.items || []).find((i) => i.product_id === pid) || {}).crates_per_pallet;
+    const nothing = !cd.length;
+    ui.mount(dlvBox, el('section.card.dlv-card', {},
+      el('div.card-head', {}, el('h2', {}, icon('users'), 'Who received the crates'), cd.length ? el('span.count-pill', { text: String(new Set(cd.map((d) => d.customer_id)).size) }) : null),
+      nothing ? el('p.small.muted', { text: 'No customers were recorded when this trip was settled.' }) : null,
+      ...un.map((u) => {
+        const mine = cd.filter((d) => d.product_id === u.product_id); const cpp = cppOf(u.product_id);
+        return el('div.dlv-prod', { dataset: { product: u.product_id } },
+          el('div.row.between', {}, el('b', { text: u.product_name }), el('span.small.muted', { text: `${ui.fmtNum(u.assigned, 0)} of ${ui.fmtNum(u.delivered, 0)} crates assigned` })),
+          mine.length ? el('ul.list.compact', {}, mine.map((d) => el('li', {}, el('div.grow', {}, el('b', { text: d.customer_name }), d.customer_code ? el('small', { text: d.customer_code }) : null),
+            el('b', {}, cratesNode(d.crates, cpp || (d.pallets ? Math.round((d.crates - d.loose_crates) / d.pallets) : 0)))))) : null,
+          u.unassigned > 0 ? el('div.dlv-un', { role: 'status' }, icon('info', 'sm'), ` ${ui.fmtNum(u.unassigned, 0)} crates unassigned (not recorded against a customer)`) : (u.delivered > 0 ? el('div.small.chk.ok', {}, icon('check-circle', 'sm'), ' All delivered crates assigned') : null));
+      }),
+      el('div.btn-row', {}, el('button.btn.secondary.sm', { type: 'button', on: { click: () => ctx.go('deliveries') } }, icon('list', 'sm'), 'All deliveries'))));
   }
 
   /* availability + load */
