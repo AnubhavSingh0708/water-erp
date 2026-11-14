@@ -121,7 +121,7 @@ function mountLedger(panel) {
   const item = ui.field({ label: 'Item', name: 'item', type: 'select', options: [{ value: '', label: 'All items' }] });
   Promise.all([L.refMaterials(), L.refProducts()]).then(([m, p]) => { [...m.map((x) => ['RAW', x]), ...p.map((x) => ['PRODUCT', x])].forEach(([t, x]) => item.input.append(el('option', { value: `${t}:${x.id}`, text: x.name }))); }).catch(() => {});
   const zone = ui.field({ label: 'Zone', name: 'ledger_zone', type: 'select', options: [{ value: '', label: 'All zones' }, ...Object.entries(L.ZONE_LABEL).filter(([k]) => k !== 'TRANSIT').map(([v, l]) => ({ value: v, label: l }))] });
-  const txn = ui.field({ label: 'What happened', name: 'txn', type: 'select', options: [{ value: '', label: 'Everything' }, ...['GRN', 'GRN_VOID', 'RTV_OUT', 'BLOW_ISSUE', 'BATCH_CONSUME', 'BATCH_WASTE', 'BATCH_OUTPUT', 'QC_RELEASE', 'QC_REJECT', 'ADJUST', 'TRANSFER', 'WRITE_OFF', 'DISPOSE', 'GATE_PASS', 'DISPATCH', 'GODOWN_TRANSFER_OUT', 'GODOWN_TRANSFER_IN'].map((t) => ({ value: t, label: L.txnLabel(t) }))] });
+  const txn = ui.field({ label: 'What happened', name: 'txn', type: 'select', options: [{ value: '', label: 'Everything' }, ...Object.keys(L.TXN_LABEL).map((t) => ({ value: t, label: L.txnLabel(t) }))] });
   const from = ui.field({ label: 'From date', name: 'from', type: 'date' }); const to = ui.field({ label: 'To date', name: 'to', type: 'date' });
   const csv = L.btn('CSV', 'download', { kind: 'secondary', sm: true, onClick: () => L.guarded(csv, () => api.download('/api/warehouse/ledger', { query: { format: 'csv', ...query() } })) });
   const clear = L.btn('Clear filters', 'x', { kind: 'ghost', sm: true, onClick: () => { [item, zone, txn, from, to].forEach((f) => f.set('')); apply(); } });
