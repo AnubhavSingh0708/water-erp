@@ -144,3 +144,40 @@
 .av-wrap .banner { border-radius: var(--r); }
 .settle-loaded { margin-top: 4px; padding: 4px 10px; background: var(--brand-50); border-radius: var(--r-sm); display: inline-block; }
 .empty-line { padding: var(--s2) 0 var(--s3); }
+
+/* ---- customer picker (search sheet + field-like button) ---- */
+.cb { display: flex; align-items: center; gap: var(--s2); width: 100%; min-height: 48px; padding: 10px 14px; text-align: left; font: inherit; font-size: 1rem; color: var(--ink); background: var(--surface); border: 1.5px solid var(--line-strong); border-radius: 10px; cursor: pointer; transition: border-color .15s, box-shadow .15s; }
+.cb:hover { border-color: var(--ink-3); }
+.cb:focus-visible { outline: none; border-color: var(--brand-600); box-shadow: 0 0 0 4px rgba(15, 143, 163, .28); }
+.cb .i { color: var(--ink-3); flex: none; }
+.cb-text { min-width: 0; overflow-wrap: anywhere; font-weight: 600; }
+.cb-text.placeholder { color: var(--ink-3); font-weight: 500; }
+.field.has-error .cb { border-color: var(--bad); box-shadow: 0 0 0 3px rgba(177, 35, 26, .15); }
+.pick-list { display: grid; gap: 2px; max-height: 46vh; overflow-y: auto; overscroll-behavior: contain; margin: 0 calc(-1 * var(--s2)); padding: 0 var(--s2); }
+.pick-row { display: flex; align-items: center; gap: var(--s3); min-height: 52px; padding: var(--s2) var(--s3); text-align: left; font: inherit; color: var(--ink); background: transparent; border: 0; border-radius: var(--r-sm); cursor: pointer; }
+.pick-row:hover:not(:disabled), .pick-row:focus-visible { background: var(--brand-50); outline: none; }
+.pick-row b { display: block; font-weight: 700; }
+.pick-row small { display: block; color: var(--ink-3); font-size: var(--fs-sm); overflow-wrap: anywhere; }
+.pick-row:disabled { opacity: .6; cursor: not-allowed; }
+.pick-row[aria-selected="true"] { background: var(--brand-50); }
+.pick-none { padding: var(--s4) 0; text-align: center; }
+.pick-count { min-height: 1.2em; }
+
+/* ---- settle: who received the crates ---- */
+.cr-card { display: grid; gap: var(--s3); }
+.cr-product { display: grid; gap: var(--s3); padding: var(--s3); border: 1px solid var(--line); border-radius: var(--r); background: var(--surface-2); }
+.cr-ptitle b { font-size: 1.05rem; }
+.cr-total { display: grid; gap: 2px; }
+.cr-row { display: grid; gap: var(--s2); padding: var(--s3); border: 1px solid var(--line); border-radius: var(--r); background: var(--surface); }
+.cr-row.bad { border-color: var(--bad-line); }
+.cr-top .btn { align-self: flex-end; }
+.cr-qty { display: grid; grid-template-columns: minmax(7rem, 10rem) 1fr; gap: var(--s3); align-items: end; }
+.cr-qty .input { text-align: center; font-weight: 700; }
+.cr-side { display: flex; flex-direction: column; align-items: flex-start; gap: var(--s2); min-width: 0; }
+.cr-side .chip-btn { min-height: 44px; font-size: .9rem; }
+.cr-echo:empty, .cr-hint:empty { display: none; }
+.cr-hint.bad { color: var(--bad); font-weight: 700; } .cr-hint.muted { color: var(--ink-3); }
+.cr-actions .btn { flex: 1 1 11rem; }
+.chk.muted { color: var(--ink-3); font-weight: 600; }
+.cr-rev { display: grid; gap: var(--s1); }
+@media (max-width: 479.98px) { .cr-qty { grid-template-columns: 1fr; } .cr-side { flex-direction: row; flex-wrap: wrap; align-items: center; } }

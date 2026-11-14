@@ -4,6 +4,7 @@ import { api } from '/js/api.js';
 import * as ui from '/js/ui.js';
 import { ERP } from '/js/shell.js';
 import { el, icon, cratesNode, crates, run, explain, dryRunReview, actionFor } from '/js/pages/loading-common.js';
+import { createCrateAssign } from '/js/pages/loading-settle-crates.js';
 
 const int = (v) => { const n = ui.toNum(v); return Number.isFinite(n) && n >= 0 && Number.isInteger(n) ? n : null; };
 
@@ -19,6 +20,10 @@ export async function mountSettle(host, { id, ctx }) {
   const rows = items.map((it, i) => ({ it, i, auto: true }));
   const returnable = [...new Map(items.filter((it) => it.kind === 'RETURNABLE').map((it) => [it.product_id, it.product_name])).entries()];
   const lines = [];   // {product_id, customer_id, delivered, empties_collected, damaged, lost}
+  // bottled (non-returnable) products: optional "who received the crates?" rows (customer_deliveries)
+  const bottled = [...new Map(items.filter((it) => it.kind !== 'RETURNABLE').map((it) => [it.product_id, { id: it.product_id, name: it.product_name, cpp: it.crates_per_pallet }])).values()];
+  const deliveredOf = (pid) => rows.filter((r) => r.it.product_id === pid).reduce((s, r) => s + (r.d ? int(r.d.get()) || 0 : 0), 0);
+  const crateAssign = bottled.length ? createCrateAssign({ products: bottled, customers, delivered: deliveredOf, onChange: () => update() }) : null;
 
   const form = el('form.stack.loose', { id: 'settle-form', novalidate: true }, el('div.form-error', { role: 'alert' }));
   const jarsData = el('textarea', { name: 'jarlines', hidden: true });
@@ -26,7 +31,7 @@ export async function mountSettle(host, { id, ctx }) {
   const sumBox = el('div.settle-sum', { 'aria-live': 'polite' });
   const rowsBox = el('div.stack');
   const jarsBox = el('div.stack');
-  form.append(sumBox, rowsBox, jarsBox);
+  form.append(sumBox, rowsBox, ...(crateAssign ? [crateAssign.el] : []), jarsBox);
 
   /* ------------------------------------------------------------ item rows */
   const num = (name, label, val, onIn) => {
@@ -111,8 +116,10 @@ export async function mountSettle(host, { id, ctx }) {
     ui.mount(sumBox, el('div.ld-stats', {}, [['Loaded', tl, ''], ['Delivered', td, 'ok'], ['Brought back', tr, tr ? 'warn' : ''], ['Damaged', tx, tx ? 'bad' : '']].map(([l, v, t]) => el('div.ld-stat', { class: t }, el('b', { text: ui.fmtNum(v, 0) }), el('span', { text: l })))),
       warnPct && tx && pct > warnPct ? el('div.banner.warn.inline', {}, icon('alert'), el('div.grow', { text: `Damaged is ${pct}% of the load (limit ${warnPct}%). You will be asked to confirm.` })) : null);
     paintJarTotals();
+    if (crateAssign) crateAssign.paint();
     const jarsOk = jarState().every((s) => s.sumD === s.delivered) && lines.every((l) => l.f.c.get());
-    if (submitBtn) { submitBtn.disabled = !(allOk && jarsOk); noteEl.textContent = allOk ? (jarsOk ? 'Everything adds up. Review and settle.' : 'Assign every delivered container to a customer.') : 'Each item must add up before you can settle.'; }
+    const ca = crateAssign ? crateAssign.check() : { ok: true };
+    if (submitBtn) { submitBtn.disabled = !(allOk && jarsOk && ca.ok); noteEl.textContent = !allOk ? 'Each item must add up before you can settle.' : !jarsOk ? 'Assign every delivered container to a customer.' : !ca.ok ? ca.problem : 'Everything adds up. Review and settle.'; }
   }
 
   /* ------------------------------------------------------------ build + draft */
@@ -122,6 +129,7 @@ export async function mountSettle(host, { id, ctx }) {
   try { (JSON.parse(jarsData.value || '[]') || []).forEach((x) => { if (returnable.some(([p]) => p === x.p)) addLine(x.p, { customer_id: x.c, delivered: x.d, empties_collected: x.e, damaged: x.x, lost: x.l }); }); } catch { /* ignore a bad draft */ }
   // draft restore only touched existing controls (items); recompute auto flags for restored delivered values
   rows.forEach((r) => { if (int(r.d.get()) !== r.it.crates - (int(r.r.get()) || 0) - (int(r.x.get()) || 0)) r.auto = false; });
+  if (crateAssign) crateAssign.restore();
   renderJars();
 
   submitBtn = el('button.btn.primary', { type: 'submit', form: 'settle-form' }, el('span.btn-icon', {}, icon('check-circle')), 'Review and settle');
@@ -131,11 +139,14 @@ export async function mountSettle(host, { id, ctx }) {
   const act = actionFor(`settle:${id}`);
   form.addEventListener('submit', async (ev) => {
     ev.preventDefault(); ui.clearFormError(form);
+    if (crateAssign) { crateAssign.prune(); const ca = crateAssign.check(); if (!ca.ok) { ui.toast.warn(ca.problem); return; } }
     const body = { items: rows.map((r) => { const v = vals(r); return { item_id: r.it.id, delivered: v.d, returned: v.r, damaged: v.x }; }) };
     if (lines.length) body.customer_jars = lines.map((l) => ({ customer_id: l.f.c.get(), product_id: l.product_id, delivered: int(l.f.d.get()) || 0, empties_collected: int(l.f.e.get()) || 0, damaged: int(l.f.x.get()) || 0, lost: int(l.f.l.get()) || 0 }));
+    const cd = crateAssign ? crateAssign.body() : []; if (cd.length) body.customer_deliveries = cd;
     const tl = items.reduce((s, i) => s + i.crates, 0); const tx = body.items.reduce((s, i) => s + i.damaged, 0); const tr = body.items.reduce((s, i) => s + i.returned, 0); const td = body.items.reduce((s, i) => s + i.delivered, 0);
     const before = el('div.stack.tight', {}, el('div.ld-stats', {}, [['Loaded', tl, ''], ['Delivered', td, 'ok'], ['Back', tr, tr ? 'warn' : ''], ['Damaged', tx, tx ? 'bad' : '']].map(([l, v, t]) => el('div.ld-stat', { class: t }, el('b', { text: ui.fmtNum(v, 0) }), el('span', { text: l })))),
-      tr ? el('p.small', { text: `${ui.fmtNum(tr, 0)} crates go back into ready stock.` }) : null, tx ? el('p.small', { text: `${ui.fmtNum(tx, 0)} damaged crates go to the scrap yard.` }) : null);
+      tr ? el('p.small', { text: `${ui.fmtNum(tr, 0)} crates go back into ready stock.` }) : null, tx ? el('p.small', { text: `${ui.fmtNum(tx, 0)} damaged crates go to the scrap yard.` }) : null,
+      cd.length ? crateAssign.review() : null);
     const r = await run(submitBtn, async () => {
       const rev = await dryRunReview({ path: `/api/loading/trips/${encodeURIComponent(id)}/settle`, body, review: { title: 'Settle trip?', before, confirmText: 'Settle trip', intro: `${trip.trip_no} - ${trip.vehicle_reg}. This closes the trip.`, confirmTitle: 'Check the damaged count' } });
       if (!rev.ok) return null;
