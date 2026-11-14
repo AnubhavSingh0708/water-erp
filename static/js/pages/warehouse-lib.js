@@ -588,6 +588,7 @@ export const TXN_LABEL = {
   GODOWN_TRANSFER_OUT: 'Sent to another godown', GODOWN_TRANSFER_IN: 'Received from godown', GODOWN_TRANSFER_CANCEL: 'Transfer cancelled', BLOW_OUTPUT: 'Blow output', BLOW_SCRAP: 'Blow scrap',
   TRANSIT_DAMAGE: 'Damaged in transit', TRANSFER_SHORT: 'Short in transit', GATE_PASS: 'Loaded (gate pass)', GATE_PASS_VOID: 'Gate pass voided', DISPATCH: 'Direct dispatch', DISPATCH_VOID: 'Dispatch voided',
   TRIP_RETURN: 'Returned from trip', TRIP_DAMAGED: 'Damaged on trip', JAR_PURCHASE: 'New jars bought', JAR_WASH: 'Jars washed', JAR_RECEIVE: 'Empty jars received',
+  CUSTOMER_RETURN: 'Returned by customer', CUSTOMER_RETURN_DAMAGED: 'Customer return - damaged', CUSTOMER_RETURN_VOID: 'Customer return voided',
 };
 export const txnLabel = (t) => TXN_LABEL[t] || String(t || '').replace(/_/g, ' ').toLowerCase().replace(/^\w/, (c) => c.toUpperCase());
 
