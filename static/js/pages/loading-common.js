@@ -101,7 +101,7 @@ export function explain(e, ctx = {}) {
       notice({ title: `${d.batch_no ? 'Batch ' + d.batch_no : 'This batch'} is not approved`, text: `Lab QC status: ${d.qc_status || 'not approved'}. Only QC-approved stock can leave the plant.`, list: ['Pick another batch that shows APPROVED.', 'Or ask the QC lab to decide this batch first.'] });
       break;
     case 'RESERVED_STOCK':
-      if (ctx.voidMode) { notice({ title: 'Those crates are already reserved for a trip', text: `${d.batch_no ? 'Batch ' + d.batch_no + ': ' : ''}${n(d.reserved)} crates were put back on the shelf by this return and are now reserved, so the return cannot be voided yet.`, list: (d.trips || []).map((t) => `${t.trip_no}: ${n(t.crates)} crates`).concat(['Take the crates off that trip first, then void the return.']) }); break; }
+      if (ctx.voidMode) { notice({ title: 'Those crates are already reserved for a trip', text: `${d.batch_no ? 'Batch ' + d.batch_no + ': ' : ''}${n(d.reserved)} crates are reserved for loading trips, so the crates from this return cannot be taken off the shelf yet.`, list: (d.trips || []).map((t) => `${t.trip_no}: ${n(t.crates)} crates`).concat(['Take the crates off that trip first, then void the return.']) }); break; }
       notice({ title: 'That stock is reserved for a loading trip', text: `${n(d.reserved)} crates are reserved, so they cannot be taken out of ready stock.`, list: (d.trips || []).map((t) => `${t.trip_no}: ${n(t.crates)} crates`).concat(['Remove the crates from that trip first, then try again.']) });
       break;
     case 'NOT_RESTOCKABLE':
